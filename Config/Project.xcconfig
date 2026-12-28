@@ -1,0 +1,2 @@
+// Project-wide build settings. Signing.xcconfig is local and optional.
+#include? "Signing.xcconfig"

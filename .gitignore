@@ -1,0 +1,44 @@
+# Xcode
+build/
+DerivedData/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+!default.pbxuser
+!default.mode1v3
+!default.mode2v3
+!default.perspectivev3
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+
+# Swift Package Manager
+Packages/EVPlannerKit/.build/
+Packages/EVPlannerKit/.swiftpm/
+
+# macOS
+.DS_Store
+
+# Secrets configuration (ADR-0021, supersedes ADR-0019 §2's file name) —
+# never committed; copy Config/Secrets.template.xcconfig to
+# Config/Secrets.xcconfig and fill in real values locally.
+Config/Secrets.xcconfig
+
+# Local signing team; copy Config/Signing.template.xcconfig.
+Config/Signing.xcconfig
+
+# Temporary staging file for the GoingElectric API key (Slice 4 handoff) —
+# never committed; deleted once Config/Secrets.xcconfig is configured and
+# verified.
+goingelectric-key.txt
+
+# Claude Code local/generated state
+.claude/settings.local.json
+.claude-flow/
+.claude/proven-config.json
+.claude/.proven-config-version

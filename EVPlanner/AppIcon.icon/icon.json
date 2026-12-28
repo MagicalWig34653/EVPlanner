@@ -1,0 +1,73 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:0.27451,0.68235,0.73333,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.02353,0.14118,0.18824,1.00000"
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "solid": "srgb:0.07059,0.07059,0.07059,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "cable",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "cable.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "cable-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "cable-tinted.svg"
+            }
+          ]
+        },
+        {
+          "name": "landscape",
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "landscape.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "landscape-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "landscape-tinted.svg"
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}
