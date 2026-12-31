@@ -64,6 +64,7 @@ public enum EVAccessibilityID {
         case sheetContainer = "shell.sheet.container"
         case searchField = "shell.search.field"
         case profileButton = "shell.profile.button"
+        case backToTripButton = "shell.backToTrip.button"
         case locationButton = "shell.location.button"
         case mapModeButton = "shell.mapMode.button"
         case goButton = "shell.go.button"

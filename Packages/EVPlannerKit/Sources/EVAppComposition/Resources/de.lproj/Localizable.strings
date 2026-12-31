@@ -9,6 +9,7 @@
 "app.error.persistFailed" = "Die Route konnte nicht gespeichert werden. Versuche es erneut.";
 "app.error.savedRouteOpenUnavailable" = "Das vollständige Öffnen einer gespeicherten Route ist noch nicht möglich. Nutze stattdessen Starten oder Löschen.";
 "app.profile" = "Profil";
+"app.backToTrip" = "Zur laufenden Fahrt";
 "app.profile.hint" = "Öffnet Fahrzeuge, Einstellungen und gespeicherte Routen.";
 "app.map.standard" = "Standard";
 "app.map.hybrid" = "Satellit / Hybrid";

@@ -41,6 +41,7 @@
 "activeTrip.failure.replan.noRoute" = "No replacement route could be found from this checkpoint.";
 "activeTrip.failure.unexpected" = "The trip could not be updated. Please try again.";
 "activeTrip.failure.dismiss" = "Continue Planning";
+"activeTrip.failure.backToTrip" = "Back to Current Trip";
 "navigation.remainingTime" = "Time left";
 "navigation.eta" = "ETA";
 "navigation.remainingRange" = "Range";

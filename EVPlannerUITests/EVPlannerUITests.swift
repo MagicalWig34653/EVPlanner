@@ -181,6 +181,114 @@ final class EVPlannerUITests: XCTestCase {
         attach(app, "5-summary-after")
     }
 
+    /// iPad and Mac keep the search usable during a trip: neither a refused
+    /// second start nor planning ahead may strand the running trip. Opt-in
+    /// like the other live test, and only for the sidebar layout.
+    @MainActor
+    func testRunningTripStaysReachableNextToPlanning() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EVPLANNER_LIVE"] == "1", "live providers")
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "sidebar layout")
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        dismissLocationPrompt()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        addCarIfMissing(app)
+        let end = app.buttons["Fahrt beenden"].firstMatch
+        // A trip left over from an earlier run would refuse the first start.
+        if end.waitForExistence(timeout: 3) { endTrip(app) }
+
+        let go = plan(app, "Potsdam")
+        go.tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 30), "No running trip")
+        sleep(3)
+        attachScreen("1-trip-running")
+
+        plan(app, "Leipzig").tap()
+        let back = app.buttons["Zur laufenden Fahrt"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 30), "The second start was not refused")
+        sleep(2)
+        attachScreen("2-second-start-refused")
+
+        // Planning on without dismissing the notice: "Los" must still answer.
+        plan(app, "Dresden").tap()
+        // Not the button: the sidebar row carries the same label.
+        let notice = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Es läuft schon eine Fahrt")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "The repeated start got no answer")
+        _ = plan(app, "Leipzig")
+        app.buttons.matching(identifier: EVAccessibilityID.Shell.backToTripButton.rawValue).firstMatch.tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 10), "An old notice hides the running trip")
+        plan(app, "Dresden").tap()
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        back.tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 10), "The running trip is gone")
+        sleep(2)
+        attachScreen("3-back-on-trip")
+
+        _ = plan(app, "Dresden")
+        let row = app.buttons.matching(identifier: EVAccessibilityID.Shell.backToTripButton.rawValue).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "No way back from planning")
+        sleep(2)
+        attachScreen("4-planning-next-to-trip")
+        row.tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 10))
+        endTrip(app)
+        sleep(2)
+        attachScreen("5-trip-ended")
+
+        // The next trip starts without an error, and ending it leaves
+        // nothing behind after a relaunch.
+        plan(app, "Potsdam").tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 30), "The next trip did not start")
+        attachScreen("6-next-trip-running")
+        endTrip(app)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
+        sleep(5)
+        XCTAssertFalse(end.exists, "An ended trip came back")
+        attachScreen("7-relaunched")
+    }
+
+    /// Searches a destination and returns the start button of its route.
+    @MainActor
+    private func plan(_ app: XCUIApplication, _ destination: String) -> XCUIElement {
+        let search = app.textFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        if let typed = search.value as? String, !typed.isEmpty, typed != search.placeholderValue {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
+        }
+        search.typeText("\(destination)\n")
+        let result = app.buttons.matching(identifier: EVAccessibilityID.Planning.searchResultRow.rawValue).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 20))
+        result.tap()
+        let go = app.buttons["Los"].firstMatch
+        XCTAssertTrue(go.waitForExistence(timeout: 180), "No planned route to \(destination)")
+        return go
+    }
+
+    /// The whole screen: `app.screenshot()` crops a rotated iPad.
+    @MainActor
+    private func attachScreen(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func endTrip(_ app: XCUIApplication) {
+        app.buttons["Fahrt beenden"].firstMatch.tap()
+        sleep(1)
+        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Fahrt beenden", "activeTrip.abandon.button"))
+            .firstMatch.tap()
+        let done = app.buttons["Fertig"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        done.tap()
+    }
+
     @MainActor
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

@@ -9,6 +9,7 @@
 "app.error.persistFailed" = "The route couldn't be saved. Try again.";
 "app.error.savedRouteOpenUnavailable" = "Opening a saved route's full details isn't available yet. Use Start or Delete instead.";
 "app.profile" = "Profile";
+"app.backToTrip" = "Back to Current Trip";
 "app.profile.hint" = "Opens vehicles, preferences, and saved routes.";
 "app.map.standard" = "Standard";
 "app.map.hybrid" = "Satellite / Hybrid";

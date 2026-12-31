@@ -289,9 +289,29 @@ public struct AppRootView: View {
 
     // MARK: - Sheet content
 
+    private func showRunningTrip() {
+        activeTripModel.clearFailure()
+        mapShellModel.enterNavigating()
+    }
+
+    /// Planning stays usable next to a running trip on iPad and Mac, so the
+    /// sidebar has to offer the way back once the trip view is gone.
+    @ViewBuilder
+    private var backToTripRow: some View {
+        if activeTripModel.isTripRunning, mapShellModel.stage != .navigating {
+            Button { showRunningTrip() } label: {
+                EVDisclosureRow(String(localized: "app.backToTrip", bundle: .module), systemImage: "car.fill")
+            }
+            .buttonStyle(.plain).frame(minHeight: 44)
+            .accessibilityIdentifier(EVAccessibilityID.Shell.backToTripButton.rawValue)
+            .padding(.horizontal, Spacing.m)
+        }
+    }
+
     @ViewBuilder
     private var sidebarContent: some View {
-        Group {
+        VStack(spacing: 0) {
+            backToTripRow
             if mapShellModel.stage == .searching || mapShellModel.stage == .searchResults {
                 SearchResultsSheetView(model: planningModel, target: .destination) { destinationSelected($0) }
             } else if usesSidebarLayout {
@@ -669,6 +689,13 @@ public struct AppRootView: View {
     /// unchanged.
     private func startNavigation(request: RouteRequest, result: PlanTripUseCase.ProfileResult) async {
         guard !isPersistingRoute, let constraint = currentConstraint else { return }
+        // Refused before persisting, so no unused route is left behind.
+        guard !activeTripModel.isTripRunning else {
+            activeTripModel.refuseStart()
+            // A notice that is already up does not change the state again.
+            mapShellModel.enterNavigating()
+            return
+        }
         isPersistingRoute = true
         defer { isPersistingRoute = false }
         do {
@@ -689,7 +716,7 @@ public struct AppRootView: View {
         defer { isPersistingRoute = false }
         do {
             _ = try await persistPlannedTrip.persist(request: request, constraint: constraint, result: result)
-            mapShellModel.enterBrowsing()
+            if activeTripModel.isTripRunning { showRunningTrip() } else { mapShellModel.enterBrowsing() }
         } catch {
             actionErrorMessage = String(localized: "app.error.persistFailed", bundle: .module)
         }

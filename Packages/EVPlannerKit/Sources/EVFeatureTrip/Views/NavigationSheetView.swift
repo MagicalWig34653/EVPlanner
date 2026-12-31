@@ -25,7 +25,9 @@ public struct NavigationSheetView: View {
                 case let .failed(message):
                     EVErrorStateView(
                         message: message,
-                        retryTitle: String(localized: "activeTrip.failure.dismiss", bundle: .module),
+                        retryTitle: model.isTripRunning
+                            ? String(localized: "activeTrip.failure.backToTrip", bundle: .module)
+                            : String(localized: "activeTrip.failure.dismiss", bundle: .module),
                         retryAction: { model.clearFailure() }
                     )
                 case let .active(trip, progress): activeContent(trip, progress)

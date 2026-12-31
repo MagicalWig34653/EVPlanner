@@ -94,6 +94,40 @@ struct ActiveTripModelTests {
         #expect(model.state == .noActiveTrip)
     }
 
+    /// A refused second start must not hide the trip that keeps running.
+    @Test func dismissingARefusedStartReturnsToTheRunningTrip() async {
+        let fixture = TripModelFixture()
+        let model = fixture.model()
+        await fixture.session.install(fixture.drivingTrip, progress: fixture.progress)
+        await tripWaitUntil { model.state == .active(fixture.drivingTrip, fixture.progress) }
+        await model.start(planID: TripPlanID())
+        guard case .failed = model.state else {
+            Issue.record("Expected the second start to be refused")
+            return
+        }
+
+        model.clearFailure()
+
+        #expect(model.state == .active(fixture.drivingTrip, fixture.progress))
+    }
+
+    /// Its button reads "continue planning", so it must not reopen the trip.
+    @Test func dismissingAnErrorOnAFinishedTripReturnsToPlanning() async {
+        let fixture = TripModelFixture()
+        let model = fixture.model()
+        await fixture.session.install(fixture.drivingTrip, progress: fixture.progress)
+        await tripWaitUntil { model.state == .active(fixture.drivingTrip, fixture.progress) }
+        await model.abandon()
+        await tripWaitUntil {
+            if case let .active(trip, _) = model.state { trip.isFinished } else { false }
+        }
+        model.refuseStart()
+
+        model.clearFailure()
+
+        #expect(model.state == .noActiveTrip)
+    }
+
     @Test func clearFailureIsANoOpOutsideAFailedState() async {
         let fixture = TripModelFixture()
         let model = fixture.model()
