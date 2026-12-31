@@ -14,6 +14,13 @@ public final class ActiveTripModel {
     }
 
     public private(set) var state: State = .noActiveTrip
+    private var latest = ActiveTripSession.Snapshot(trip: nil, progress: nil)
+
+    /// True while a trip is under way, even when `state` shows a failure.
+    public var isTripRunning: Bool { latest.trip?.isFinished == false }
+
+    /// The revision the current trip drives, until the trip is cleared.
+    public var tripRevisionID: TripPlanRevisionID? { latest.trip?.revisionID }
 
     private let session: ActiveTripSession
     private let startNavigation: StartNavigationUseCase
@@ -113,7 +120,13 @@ public final class ActiveTripModel {
         await session.clear()
     }
 
-    /// Returns the shell to the planning flow from a `.failed` state.
+    /// Shows the "already running" failure without persisting a new plan.
+    public func refuseStart() {
+        state = .failed(Self.message(for: .tripAlreadyRunning))
+    }
+
+    /// Leaves a `.failed` state: back to the running trip if there is one,
+    /// otherwise to the planning flow.
     /// Without this, any failure (a `start(planID:)` that fails after a plan
     /// was already persisted, or a `resume()` that cannot read the
     /// store) left `NavigationSheetView` showing a permanent, unrecoverable
@@ -124,7 +137,7 @@ public final class ActiveTripModel {
     /// always visible on that state.
     public func clearFailure() {
         guard case .failed = state else { return }
-        state = .noActiveTrip
+        state = isTripRunning ? Self.state(for: latest) : .noActiveTrip
     }
 
     public func replanFromCurrentLocation(coordinate: Coordinate, currentSoC: StateOfCharge) async {
@@ -151,9 +164,14 @@ public final class ActiveTripModel {
             // (Codex review, Slice 10).
             for await snapshot in updates {
                 guard !Task.isCancelled, let self else { return }
-                state = snapshot.trip.map { .active($0, snapshot.progress) } ?? .noActiveTrip
+                latest = snapshot
+                state = Self.state(for: snapshot)
             }
         }
+    }
+
+    private static func state(for snapshot: ActiveTripSession.Snapshot) -> State {
+        snapshot.trip.map { .active($0, snapshot.progress) } ?? .noActiveTrip
     }
 
     private func record(newState: ActiveTrip.State, progress: NavigationProgress?) async {

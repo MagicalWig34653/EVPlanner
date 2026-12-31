@@ -39,6 +39,9 @@ public struct AppRootView: View {
     @State private var mapShellModel: MapShellModel
     @State private var profileModel: ProfileModel
     @State private var savedRoutesModel: SavedRoutesModel
+    /// The frozen revision behind the current trip, for the map.
+    @State private var tripRevision: TripPlanRevision?
+    private let tripPlans: any TripPlanRepository
 
     // Never `.automatic`: that camera refits to the station markers, whose
     // clustering follows the camera, so without a location the two chase each
@@ -107,6 +110,7 @@ public struct AppRootView: View {
         _mapShellModel = State(initialValue: MapShellModel(chargingStationsModel: chargingStations))
         _profileModel = State(initialValue: profile)
         _savedRoutesModel = State(initialValue: savedRoutes)
+        tripPlans = store
 
         persistPlannedTrip = PersistPlannedTripUseCase(tripPlans: store, clock: configuration.clock)
         locationPort = configuration.location
@@ -178,6 +182,20 @@ public struct AppRootView: View {
                 case .active, .failed: mapShellModel.enterNavigating()
                 case .noActiveTrip: if mapShellModel.stage == .navigating { mapShellModel.exitNavigating() }
                 }
+            }
+            // The sidebar list stays on screen, so it has to be told when a
+            // trip starts or ends. Progress updates leave this flag alone.
+            .onChange(of: activeTripModel.isTripRunning) { _, isRunning in
+                // The plans compared before an ended trip are stale.
+                if !isRunning { routeComparisonModel.reset() }
+                Task { await savedRoutesModel.load() }
+            }
+            .task(id: activeTripModel.tripRevisionID) {
+                guard let id = activeTripModel.tripRevisionID else {
+                    tripRevision = nil
+                    return
+                }
+                tripRevision = try? await tripPlans.fetchRevision(id: id)
             }
             // Every viewport pan/zoom re-searches nearby stations, which
             // transitions `chargingStationsModel.state` back to `.loading`
@@ -272,7 +290,7 @@ public struct AppRootView: View {
             position: $cameraPosition,
             mapShellModel: mapShellModel,
             routes: mapRoutes,
-            selectedRouteID: plannedOutcome?.selectedRouteID,
+            selectedRouteID: showsTripRoute ? tripRevision?.route?.id : plannedOutcome?.selectedRouteID,
             stations: displayedStations,
             plannedStopIDs: plannedStopIDs,
             preferredOrganizationIDs: preferredOrganizationIDs,
@@ -289,9 +307,29 @@ public struct AppRootView: View {
 
     // MARK: - Sheet content
 
+    private func showRunningTrip() {
+        activeTripModel.clearFailure()
+        mapShellModel.enterNavigating()
+    }
+
+    /// Planning stays usable next to a running trip on iPad and Mac, so the
+    /// sidebar has to offer the way back once the trip view is gone.
+    @ViewBuilder
+    private var backToTripRow: some View {
+        if activeTripModel.isTripRunning, mapShellModel.stage != .navigating {
+            Button { showRunningTrip() } label: {
+                EVDisclosureRow(String(localized: "app.backToTrip", bundle: .module), systemImage: "car.fill")
+            }
+            .buttonStyle(.plain).frame(minHeight: 44)
+            .accessibilityIdentifier(EVAccessibilityID.Shell.backToTripButton.rawValue)
+            .padding(.horizontal, Spacing.m)
+        }
+    }
+
     @ViewBuilder
     private var sidebarContent: some View {
-        Group {
+        VStack(spacing: 0) {
+            backToTripRow
             if mapShellModel.stage == .searching || mapShellModel.stage == .searchResults {
                 SearchResultsSheetView(model: planningModel, target: .destination) { destinationSelected($0) }
             } else if usesSidebarLayout {
@@ -669,6 +707,13 @@ public struct AppRootView: View {
     /// unchanged.
     private func startNavigation(request: RouteRequest, result: PlanTripUseCase.ProfileResult) async {
         guard !isPersistingRoute, let constraint = currentConstraint else { return }
+        // Refused before persisting, so no unused route is left behind.
+        guard !activeTripModel.isTripRunning else {
+            activeTripModel.refuseStart()
+            // A notice that is already up does not change the state again.
+            mapShellModel.enterNavigating()
+            return
+        }
         isPersistingRoute = true
         defer { isPersistingRoute = false }
         do {
@@ -689,7 +734,7 @@ public struct AppRootView: View {
         defer { isPersistingRoute = false }
         do {
             _ = try await persistPlannedTrip.persist(request: request, constraint: constraint, result: result)
-            mapShellModel.enterBrowsing()
+            if activeTripModel.isTripRunning { showRunningTrip() } else { mapShellModel.enterBrowsing() }
         } catch {
             actionErrorMessage = String(localized: "app.error.persistFailed", bundle: .module)
         }
@@ -732,7 +777,11 @@ public struct AppRootView: View {
     }
 
     private var mapRoutes: [RouteCandidate] {
-        plannedOutcome?.routes.map(\.candidate) ?? []
+        mapShellModel.mapRoutes(planned: plannedOutcome?.routes.map(\.candidate) ?? [], trip: tripRevision?.route)
+    }
+
+    private var showsTripRoute: Bool {
+        tripRevision?.route.map { mapRoutes == [$0] } ?? false
     }
 
     private var selectedProfileResult: PlanTripUseCase.ProfileResult? {
@@ -741,8 +790,8 @@ public struct AppRootView: View {
     }
 
     private var plannedStopIDs: Set<ChargingSiteID> {
-        guard let result = selectedProfileResult else { return [] }
-        return Set(result.optimizerResult.plan.map(\.station.id))
+        let result = showsTripRoute ? tripRevision?.optimizerResult : selectedProfileResult?.optimizerResult
+        return Set(result?.plan.map(\.station.id) ?? [])
     }
 
     /// Personal tariffs are the closest honest proxy for "preferred

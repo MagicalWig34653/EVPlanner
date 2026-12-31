@@ -41,6 +41,7 @@
 "activeTrip.failure.replan.noRoute" = "Ab diesem Checkpoint wurde keine Ersatzroute gefunden.";
 "activeTrip.failure.unexpected" = "Die Fahrt konnte nicht aktualisiert werden. Versuche es erneut.";
 "activeTrip.failure.dismiss" = "Weiter planen";
+"activeTrip.failure.backToTrip" = "Zur laufenden Fahrt";
 "navigation.remainingTime" = "Restzeit";
 "navigation.eta" = "Ankunft";
 "navigation.remainingRange" = "Reichweite";

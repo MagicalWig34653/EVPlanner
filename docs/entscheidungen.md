@@ -56,3 +56,8 @@
 
 - **`MagicalWig34653/EVPlanner` ist neu und öffentlich, mit genau einem Start-Commit** aus dem damaligen Stand von `main` (Linos Zustimmung vom 27.12.2026). Grund: Die alte Historie enthält Team-Kennung, Mac-Pfade und Entwürfe mit fremden Logos.
 - **Das bisherige Repo heißt `EVPlanner-history` und bleibt privat.** Ersetzt „Historie bleibt unverändert; … entscheidet Lino“ (27.12.2026). Aus ihm wird nie in das öffentliche Repo gepusht oder gemergt; offene Änderungen werden als Patch übernommen.
+
+## 30.12.2026 · Laufende Fahrt auf iPad und Mac (Karte 3A2E2E0F)
+
+- **Planen bleibt während einer Fahrt möglich; die Fahrt bleibt immer erreichbar.** Die Seitenleiste zeigt dann „Zur laufenden Fahrt“, „Speichern“ führt zur Fahrt zurück, und der Hinweis nach einem abgelehnten zweiten Start ebenso. Grund: Vorher verschwand die Fahrt aus der Ansicht, lief weiter und sperrte jeden neuen Start.
+- **Ein abgelehnter Start speichert keine Route.** Grund: Sie blieb sonst ungewollt in „Gespeichert“ zurück.

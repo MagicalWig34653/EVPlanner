@@ -59,6 +59,20 @@ public final class MapShellModel {
         self.chargingStationsModel = chargingStationsModel
     }
 
+    /// The route lines the map draws. Planned alternatives belong to their
+    /// planning sheet; everywhere else a running trip's route wins, so a
+    /// refused or abandoned plan is never mistaken for the road ahead.
+    public func mapRoutes(planned: [RouteCandidate], trip: RouteCandidate?) -> [RouteCandidate] {
+        var visible = stage
+        if case .stationDetail = stage { visible = stageBeforeStationDetail ?? .browsing }
+        let running = trip.map { [$0] }
+        return switch visible {
+        case .routePreview, .editingRoute: planned
+        case .navigating: running ?? []
+        default: running ?? planned
+        }
+    }
+
     public func enterBrowsing() {
         stage = .browsing
         detent = .compact
