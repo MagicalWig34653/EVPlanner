@@ -104,6 +104,16 @@ public final class RouteComparisonModel {
         }
     }
 
+    /// Forgets the planned routes, e.g. once a trip has ended.
+    public func reset() {
+        planningTask?.cancel()
+        generation += 1
+        inputs = nil
+        pendingRouteID = nil
+        routeSelectionFailure = nil
+        state = .idle
+    }
+
     public func selectProfile(id: String) {
         selectedProfileID = id
     }

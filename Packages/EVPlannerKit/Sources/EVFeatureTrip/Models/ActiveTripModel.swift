@@ -19,6 +19,9 @@ public final class ActiveTripModel {
     /// True while a trip is under way, even when `state` shows a failure.
     public var isTripRunning: Bool { latest.trip?.isFinished == false }
 
+    /// The revision the current trip drives, until the trip is cleared.
+    public var tripRevisionID: TripPlanRevisionID? { latest.trip?.revisionID }
+
     private let session: ActiveTripSession
     private let startNavigation: StartNavigationUseCase
     private let recordCheckpoint: RecordCheckpointUseCase

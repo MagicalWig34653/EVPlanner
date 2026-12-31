@@ -15,6 +15,34 @@ struct MapShellModelTests {
         span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
     )
 
+    @Test func navigatingShowsTheRunningTripNotTheRefusedPlan() {
+        let model = makeModel(port: FakeChargingStationPort(result: .success([])))
+        let trip = route(), refused = route()
+
+        model.showRoutePreview()
+        #expect(model.mapRoutes(planned: [refused], trip: trip) == [refused])
+
+        model.enterNavigating()
+        #expect(model.mapRoutes(planned: [refused], trip: trip) == [trip])
+        model.showStationDetail(ChargingSiteID())
+        #expect(model.mapRoutes(planned: [refused], trip: trip) == [trip])
+    }
+
+    @Test func aRunningTripStaysOnTheMapWhileBrowsingAndSearching() {
+        let model = makeModel(port: FakeChargingStationPort(result: .success([])))
+        let trip = route(), other = route()
+
+        for enter in [model.enterBrowsing, model.enterSearching, model.enterSearchResults] {
+            enter()
+            #expect(model.mapRoutes(planned: [other], trip: trip) == [trip])
+            #expect(model.mapRoutes(planned: [other], trip: nil) == [other])
+        }
+    }
+
+    private func route() -> RouteCandidate {
+        RouteCandidate(polyline: Polyline(coordinates: []), segments: [], expectedTravelTime: .seconds(1), trafficAware: false)
+    }
+
     @Test func startsInBrowsingWithCompactDetent() {
         let model = makeModel(port: FakeChargingStationPort(result: .success([])))
 

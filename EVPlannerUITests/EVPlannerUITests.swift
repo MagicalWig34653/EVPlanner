@@ -202,7 +202,11 @@ final class EVPlannerUITests: XCTestCase {
         let go = plan(app, "Potsdam")
         go.tap()
         XCTAssertTrue(end.waitForExistence(timeout: 30), "No running trip")
+        let rows = app.buttons.matching(identifier: EVAccessibilityID.Library.row.rawValue)
+        let active = rows.matching(NSPredicate(format: "value CONTAINS %@", "Aktiv")).firstMatch
+        XCTAssertTrue(active.waitForExistence(timeout: 10), "The started trip is not listed as active")
         sleep(3)
+        reveal(rows.firstMatch)
         attachScreen("1-trip-running")
 
         plan(app, "Leipzig").tap()
@@ -224,6 +228,7 @@ final class EVPlannerUITests: XCTestCase {
         back.tap()
         XCTAssertTrue(end.waitForExistence(timeout: 10), "The running trip is gone")
         sleep(2)
+        reveal(rows.firstMatch)
         attachScreen("3-back-on-trip")
 
         _ = plan(app, "Dresden")
@@ -233,8 +238,14 @@ final class EVPlannerUITests: XCTestCase {
         attachScreen("4-planning-next-to-trip")
         row.tap()
         XCTAssertTrue(end.waitForExistence(timeout: 10))
-        endTrip(app)
         sleep(2)
+        attachScreen("4b-back-by-row")
+        endTrip(app)
+        XCTAssertTrue(active.waitForNonExistence(timeout: 10), "The ended trip is still listed as active")
+        let emptyMap = app.descendants(matching: .any).matching(NSPredicate(format: "value BEGINSWITH %@", "0 Routen")).firstMatch
+        XCTAssertTrue(emptyMap.waitForExistence(timeout: 10), "A discarded route stays on the map")
+        sleep(2)
+        reveal(rows.firstMatch)
         attachScreen("5-trip-ended")
 
         // The next trip starts without an error, and ending it leaves
@@ -267,6 +278,15 @@ final class EVPlannerUITests: XCTestCase {
         let go = app.buttons["Los"].firstMatch
         XCTAssertTrue(go.waitForExistence(timeout: 180), "No planned route to \(destination)")
         return go
+    }
+
+    /// Scrolls the short sidebar list until the row's status line is readable.
+    @MainActor
+    private func reveal(_ row: XCUIElement) {
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -45)),
+                    withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
     }
 
     /// The whole screen: `app.screenshot()` crops a rotated iPad.
